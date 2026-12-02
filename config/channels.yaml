@@ -1,0 +1,97 @@
+# 頻道正規化、分組與輸出設定
+# 所有正規表示式都套用在「簡體化 + 去掉畫質標記」後的頻道名稱上（不分大小寫）。
+
+settings:
+  max_sources_per_channel: 3     # 每個頻道最多保留幾個可用源（播放器內可切換備用源）
+  max_candidates_per_channel: 20 # 每個頻道最多測幾個候選源（控制 Actions 執行時間）
+  fail_threshold: 2              # 連續失敗幾次才剔除（之前可用過的源）
+  timeout: 8                     # 單條測活逾時（秒）
+  concurrency: 128               # 測活並發數
+  epg:
+    - https://epg.112114.xyz/pp.xml.gz
+    - https://e.erw.cc/all.xml.gz
+
+# 判定為「中文/粵語頻道」的條件（chinese: false 的來源才用到）
+chinese_filter:
+  languages: [zho, chi, yue, cmn, nan, hak, Chinese, Cantonese, Mandarin]
+  countries: [CN, HK, MO, TW]
+  group_keywords: [China, Hong Kong, Taiwan, Macau, Chinese, 中文, 华语, 粤语]
+  name_keywords: [CCTV, CGTN, TVB, TVBS, ViuTV, RTHK, Phoenix, Jade, Pearl]
+
+# 名稱清理：依序刪除這些片段
+strip_patterns:
+  - '\s*[\u24b6-\u24e9]'                      # iptv-org 標記 Ⓖ Ⓢ Ⓨ
+  - '\s*\(\d{3,4}[pPiI]\)'                   # (1080p) (576i)
+  - '\s+\d{3,4}[pPiI]$'                        # 結尾的 1080P
+  - '\s*\[(?:Geo-blocked|Not 24/7)\]'
+  - '[\[(（【「]?(?:超清|高清|标清|超高清|蓝光|4K|8K|HDR|HEVC|H265|H\.265|FHD|UHD|HD|SD|IPV4|IPV6|备用\d*|测试|频道)[\]）)】」]?'
+  - '[-_\s]+$'
+
+# 名稱別名：左邊為 regex，右邊為統一後名稱（\1 為群組）
+aliases:
+  - ['^CCTV[-\s]*5\s*\+.*$|^CCTV[-\s]*5\s*PLUS.*$|^CCTV[-\s]*5[+＋]?体育赛事.*$', 'CCTV5+']
+  - ['^CCTV[-\s]*(\d{1,2})(?!\d)(?!\+).*$', 'CCTV\1']
+  - ['^中央(?:电视台)?(\d{1,2})台?$', 'CCTV\1']
+  - ['^CCTV[-\s]*4K.*$', 'CCTV4K']
+  - ['^CCTV[-\s]+(\D.*)$', 'CCTV\1']
+  - ['^CETV[-\s]*0?(\d)(?!\d).*$', 'CETV\1']
+  - ['^(?:RTHK|RHK|港台电视)\s*(?:TV\s*)?(3\d)(?!\d).*$', 'RTHK\1']
+  - ['^CGTN[-\s]*(?:English|英语)?$', 'CGTN']
+  - ['^(?:TVB)?\s*翡翠台$|^Jade$|^TVB\s*Jade$', '翡翠台']
+  - ['^(?:TVB)?\s*明珠台$|^Pearl$|^TVB\s*Pearl$', '明珠台']
+  - ['^(?:Phoenix\s*)?凤凰(?:卫视)?中文(?:台)?$|^Phoenix Chinese Channel$', '凤凰中文']
+  - ['^(?:Phoenix\s*)?凤凰(?:卫视)?资讯(?:台)?$|^Phoenix InfoNews.*$', '凤凰资讯']
+  - ['^(?:Phoenix\s*)?凤凰(?:卫视)?香港(?:台)?$|^Phoenix Hong Kong.*$', '凤凰香港']
+  - ['^(.{2,4}?)卫视(?:台)?$', '\1卫视']
+
+# 分組：由上而下第一個符合的規則生效
+#   name   比對頻道名稱
+#   region 比對來源/頻道地區（tvg-country 或 sources.yaml 的 region）
+#   group  比對原始 group-title
+groups:
+  - title: 央视
+    name: '^(CCTV|CGTN|CETV|中央|央视|中国教育)'
+  - title: 卫视
+    name: '卫视$'
+  - title: 香港
+    name: 'TVB|翡翠|明珠|无线|J2|ViuTV|RTHK|港台|HOY|有线|凤凰|NOW|香港|i-?Cable|千禧|奇妙'
+    region: '^HK$'
+    group: '香港|港澳|Hong Kong|埋堆堆'
+  - title: 澳门
+    name: '澳门|澳视|TDM|澳亚|Macau'
+    region: '^MO$'
+    group: '澳门|Macau'
+  - title: 台湾
+    name: '台视|中视|华视|民视|公视|三立|东森|TVBS|中天|年代|寰宇|非凡|八大|纬来|台湾|龙华|靖天|爱尔达|ELTA|客家|原住民|大爱|人间|镜电视|壹电视'
+    region: '^TW$'
+    group: '台湾|Taiwan'
+  - title: 海外华语
+    name: '新传媒|^(?:CH|Channel)\s*(?:5|8|U)$|Mediacorp|Astro|八度空间|8TV|星空|天映|美国中文|新唐人|NTD|中天亚洲'
+    region: '^(SG|MY)$'
+    group: '新加坡|马来|华语|华人'
+  - title: 国际
+    region: '^(US|CA|AU|GB|NZ|TH|ID|PH|JP|KR|FR|DE|RU)$'
+    group: '国际|海外|International|World'
+  - title: 地方
+    name: '^(北京|天津|河北|山西|内蒙古|辽宁|吉林|黑龙江|上海|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|重庆|四川|贵州|云南|西藏|陕西|甘肃|青海|宁夏|新疆|东方|东南|南方|珠江|大湾区|广州|深圳|佛山|杭州|南京|苏州|武汉|成都|西安|厦门|青岛|大连|宁波|沈阳|长沙|郑州|济南|哈尔滨|长春|石家庄|太原|合肥|福州|南昌|南宁|昆明|贵阳|兰州|银川|西宁|乌鲁木齐|拉萨|海口|三沙|BTV|SITV)'
+    region: '^CN$'
+    group: '北京|天津|河北|山西|内蒙|辽宁|吉林|黑龙江|上海|江苏|浙江|安徽|福建|江西|山东|河南|湖北|湖南|广东|广西|海南|重庆|四川|贵州|云南|西藏|陕西|甘肃|青海|宁夏|新疆|地方|省级|市级|China'
+  # 都不符合的歸入「其他」
+
+# 粵語判定（輸出 cantonese.m3u）：分組在 groups 內，或名稱/語言符合
+cantonese:
+  groups: [香港, 澳门]
+  name: '粤语|广东|珠江|南方|岭南|嘉佳|佛山|深圳|广州|TVB|翡翠|明珠|无线|ViuTV|RTHK|港台|凤凰香港|有线|澳门|大湾区|Cantonese'
+  languages: [yue, Cantonese]
+
+# 輸出檔案：file -> 要包含的分組（all 表示全部）；cantonese 為特殊集合
+outputs:
+  all.m3u: all
+  cantonese.m3u: cantonese
+  mainland.m3u: [央视, 卫视, 地方]
+  hk-mo.m3u: [香港, 澳门]
+  tw.m3u: [台湾]
+  overseas.m3u: [海外华语]
+
+# 輸出時的分組顯示順序
+group_order: [央视, 卫视, 香港, 澳门, 台湾, 海外华语, 地方, 国际, 其他]

@@ -1,0 +1,116 @@
+# 上游直播源清單
+#
+# 欄位：
+#   name      來源名稱（報告用）
+#   url       清單網址
+#   type      m3u | txt（txt 為 DIYP 格式：分組,#genre# / 頻道名,URL）
+#   enabled   是否啟用
+#   chinese   true = 整份都是中文頻道，全收；false = 只收符合中文/粵語條件的頻道
+#   region    整份清單的地區提示（CN/HK/MO/TW/SG/MY/...），可選
+#   check     false = 不測活、直接保留（例如只能在大陸 IP 播放的源），預設 true
+#
+# 新增來源：照格式加一段即可，下次 Actions 執行就會生效。
+
+sources:
+  # ---------- iptv-org（全球最大公開清單） ----------
+  - name: iptv-org 中國
+    url: https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u
+    type: m3u
+    chinese: true
+    region: CN
+  - name: iptv-org 香港
+    url: https://raw.githubusercontent.com/iptv-org/iptv/master/streams/hk.m3u
+    type: m3u
+    chinese: true
+    region: HK
+  - name: iptv-org 澳門
+    url: https://raw.githubusercontent.com/iptv-org/iptv/master/streams/mo.m3u
+    type: m3u
+    chinese: true
+    region: MO
+  - name: iptv-org 台灣
+    url: https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tw.m3u
+    type: m3u
+    chinese: true
+    region: TW
+  - name: iptv-org 新加坡
+    url: https://raw.githubusercontent.com/iptv-org/iptv/master/streams/sg.m3u
+    type: m3u
+    chinese: false
+    region: SG
+  - name: iptv-org 馬來西亞
+    url: https://raw.githubusercontent.com/iptv-org/iptv/master/streams/my.m3u
+    type: m3u
+    chinese: false
+    region: MY
+
+  # ---------- Free-TV ----------
+  - name: Free-TV
+    url: https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8
+    type: m3u
+    chinese: false
+
+  # ---------- 社群維護的中文清單 ----------
+  - name: Guovin iptv-api
+    url: https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u
+    type: m3u
+    chinese: true
+  - name: vbskycn iptv4
+    url: https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u
+    type: m3u
+    chinese: true
+  - name: suxuang myIPTV
+    url: https://raw.githubusercontent.com/suxuang/myIPTV/main/ipv4.m3u
+    type: m3u
+    chinese: true
+  - name: zbefine iptv
+    url: https://raw.githubusercontent.com/zbefine/iptv/main/iptv.m3u
+    type: m3u
+    chinese: true
+  - name: YanG-1989 Gather
+    url: https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u
+    type: m3u
+    chinese: true
+  - name: hujingguang ChinaIPTV
+    url: https://raw.githubusercontent.com/hujingguang/ChinaIPTV/main/cnTV_AutoUpdate.m3u8
+    type: m3u
+    chinese: true
+    region: CN
+  - name: Kimentanm aptv
+    url: https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u
+    type: m3u
+    chinese: true
+  - name: BurningC4 Chinese-IPTV
+    url: https://raw.githubusercontent.com/BurningC4/Chinese-IPTV/master/TV-IPV4.m3u
+    type: m3u
+    chinese: true
+  - name: ssili126 itvlist
+    url: https://raw.githubusercontent.com/ssili126/tv/main/itvlist.txt
+    type: txt
+    chinese: true
+    region: CN
+  - name: kimwang1978 collect-tv
+    url: https://raw.githubusercontent.com/kimwang1978/collect-tv-txt/main/merged_output.txt
+    type: txt
+    chinese: true
+
+  # ---------- 已停用（保留作參考） ----------
+  # IPv6 源：GitHub Actions 主機沒有 IPv6，測活一定失敗；有 IPv6 網路可改 enabled: true + check: false
+  - name: fanmingming IPv6
+    url: https://raw.githubusercontent.com/fanmingming/live/main/tv/m3u/ipv6.m3u
+    type: m3u
+    chinese: true
+    region: CN
+    enabled: false
+    check: false
+  # 以下為電信組播 / 內網位址或 javascript:// 協議，手機上無法直接播放
+  - name: YueChan Live (組播)
+    url: https://raw.githubusercontent.com/YueChan/Live/main/IPTV.m3u
+    type: m3u
+    chinese: true
+    enabled: false
+  - name: mytv-android (javascript://)
+    url: https://raw.githubusercontent.com/mytv-android/iptv-api/master/output/result.m3u
+    type: m3u
+    chinese: true
+    enabled: false
