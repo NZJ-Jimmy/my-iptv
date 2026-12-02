@@ -93,7 +93,7 @@ groups:
   - title: 卫视
     name: '卫视$'
   - title: 香港
-    name: 'TVB|翡翠|明珠|无线|J2|ViuTV|RTHK|港台|HOY|有线|凤凰|NOW|香港|i-?Cable|千禧|奇妙'
+    name: 'TVB(?!S)|翡翠|明珠|无线|J2|ViuTV|RTHK|港台|HOY|有线|凤凰|NOW|香港|i-?Cable|千禧|奇妙'
     region: '^HK$'
     group: '香港|港澳|Hong Kong|埋堆堆'
   - title: 澳门
@@ -120,7 +120,7 @@ groups:
 # 粵語判定（輸出 cantonese.m3u）：分組在 groups 內，或名稱/語言符合
 cantonese:
   groups: [香港, 澳门]
-  name: '粤语|广东|珠江|南方|岭南|嘉佳|佛山|深圳|广州|TVB|翡翠|明珠|无线|ViuTV|RTHK|港台|凤凰香港|有线|澳门|大湾区|Cantonese'
+  name: '粤语|广东|珠江|南方|岭南|嘉佳|佛山|深圳|广州|TVB(?!S)|翡翠|明珠|无线|ViuTV|RTHK|港台|凤凰香港|有线|澳门|大湾区|Cantonese'
   languages: [yue, Cantonese]
 
 # 輸出檔案：file -> 要包含的分組（all 表示全部）；cantonese 為特殊集合
