@@ -39,7 +39,11 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          # ffprobe 用來量測每條線路的實際解析度與幀率
+          command -v ffprobe || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }
+          ffprobe -version | head -1
 
       - name: Run tests
         run: python -m pytest -q

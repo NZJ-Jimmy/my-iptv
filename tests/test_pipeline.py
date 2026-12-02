@@ -4,11 +4,16 @@ from pathlib import Path
 import yaml
 from aiohttp import web
 
-from check import check_all
+import shutil
+import subprocess
+
+import pytest
+
+from check import Probe, check_all, ffprobe_bytes, is_placeholder_vod, pick_variant, resolution_tier
 from export import to_m3u, to_txt
 from fetch import parse_m3u, parse_txt
-from main import select_streams
-from normalize import Rules, build_channels, is_playable_url
+from main import flag_shared_content, select_streams
+from normalize import Rules, build_channels, is_playable_url, load_alias_table
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((ROOT / "config" / "channels.yaml").read_text(encoding="utf-8"))
@@ -33,7 +38,7 @@ CCTV1,http://a.com/1.m3u8#http://b.com/1.m3u8
 
 
 def rules():
-    return Rules(CFG, ["更新时间"])
+    return Rules(CFG, ["更新时间"], load_alias_table(ROOT / "config" / "aliases.txt"))
 
 
 def test_parse_m3u_attrs_and_comma_in_attr():
@@ -93,7 +98,8 @@ def test_playable_url():
 def test_select_streams_health_tolerance():
     chs = {"a": {"streams": [{"url": u, "check": True} for u in ("u1", "u2", "u3")]}}
     health = {"u2": {"fail": 0, "last_ok": 1, "latency": 0.5}}
-    results = {"u1": (True, 0.3, ""), "u2": (False, 0, "timeout"), "u3": (False, 0, "timeout")}
+    results = {"u1": Probe(True, 0.3), "u2": Probe(False, reason="timeout"),
+               "u3": Probe(False, reason="timeout")}
     select_streams(chs, results, health, {"fail_threshold": 2}, now=100)
     assert chs["a"]["urls"] == ["u1", "u2"]      # u2 曾經可用，第一次失敗先保留
     select_streams(chs, results, health, {"fail_threshold": 2}, now=200)
@@ -117,10 +123,19 @@ def test_check_all_against_local_server():
             "/live/v.m3u8": "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nseg1.ts\n",
             "/nosegs.m3u8": "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nmissing.ts\n",
             "/fake.m3u8": "<html>error</html>",
+            "/loop.m3u8": "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\nlive/seg1.ts\n#EXT-X-ENDLIST\n",
         }
         for path, body in routes.items():
             app.router.add_get(path, lambda req, b=body: web.Response(text=b))
         app.router.add_get("/live/seg1.ts", lambda req: web.Response(body=b"\x47" * 188))
+        async def slow(req):
+            resp = web.StreamResponse(headers={"Content-Type": "video/x-flv"})
+            await resp.prepare(req)
+            await resp.write(b"FLV\x01" * 256)
+            await asyncio.sleep(8)          # 慢線路：送一點就卡住 → 拿到多少算多少，仍算可用
+            return resp
+        app.router.add_get("/slow.flv", slow)
+        app.router.add_get("/gone.mp4", lambda req: web.Response(body=b"\0" * 64, content_type="video/mp4"))
         app.router.add_get("/stream.flv", lambda req: web.Response(body=b"FLV\x01",
                                                                   content_type="video/x-flv"))
         runner = web.AppRunner(app)
@@ -130,14 +145,14 @@ def test_check_all_against_local_server():
         port = site._server.sockets[0].getsockname()[1]
         base = f"http://127.0.0.1:{port}"
         urls = [f"{base}{p}" for p in ("/master.m3u8", "/nosegs.m3u8", "/fake.m3u8",
-                                       "/stream.flv", "/404.m3u8")]
+                                       "/stream.flv", "/404.m3u8", "/loop.m3u8", "/gone.mp4", "/slow.flv")]
         res = await check_all(urls, timeout=3, concurrency=4, log=lambda *_: None)
         await runner.cleanup()
-        return {u.rsplit("/", 1)[1]: r[0] for u, r in res.items()}
+        return {u.rsplit("/", 1)[1]: r.ok for u, r in res.items()}
 
     ok = asyncio.run(run())
     assert ok == {"master.m3u8": True, "nosegs.m3u8": False, "fake.m3u8": False,
-                  "stream.flv": True, "404.m3u8": False}
+                  "stream.flv": True, "404.m3u8": False, "loop.m3u8": False, "gone.mp4": False, "slow.flv": True}
 
 
 def test_name_variants_merge():
@@ -175,3 +190,69 @@ def test_build_epg_matches_by_normalized_name(tmp_path):
     assert stats["matched"] == 2
     assert '<channel id="凤凰中文">' in out and 'channel="CCTV1"' in out
     assert "新闻" in out and "太旧" not in out and "不在清单" not in out
+
+
+def test_select_streams_prefers_resolution_then_speed():
+    chs = {"a": {"streams": [{"url": u, "check": True} for u in ("sd", "hd_slow", "hd_fast", "fhd")]}}
+    results = {"sd": Probe(True, 0.1, height=576), "hd_slow": Probe(True, 2.0, height=720),
+               "hd_fast": Probe(True, 0.5, height=720), "fhd": Probe(True, 1.0, height=1080)}
+    select_streams(chs, results, {}, {"max_sources_per_channel": 3}, now=1)
+    assert chs["a"]["urls"] == ["fhd", "hd_fast", "hd_slow"]   # single 版只留第一條 → 最高清
+    assert chs["a"]["quality"] == 1080
+    # 同級清晰度（1088 視為 1080）比速度
+    results["hd_fast"] = Probe(True, 0.2, height=1088)
+    select_streams(chs, results, {}, {"max_sources_per_channel": 1}, now=1)
+    assert chs["a"]["urls"] == ["hd_fast"]
+
+
+def test_select_streams_min_height_is_soft():
+    chs = {"a": {"streams": [{"url": u, "check": True} for u in ("sd", "hd")]},
+           "b": {"streams": [{"url": "sd2", "check": True}]}}
+    results = {"sd": Probe(True, 0.1, height=576), "hd": Probe(True, 1, height=720),
+               "sd2": Probe(True, 0.1, height=480)}
+    select_streams(chs, results, {}, {"min_height": 720}, now=1)
+    assert chs["a"]["urls"] == ["hd"]       # 有 720p 就丟掉標清備用
+    assert chs["b"]["urls"] == ["sd2"]      # 只有標清的頻道照樣保留
+
+
+def test_shared_placeholder_content_dropped():
+    chs = {k: {"streams": [{"url": k, "check": True}]} for k in ("a", "b", "c", "d")}
+    results = {k: Probe(True, 0.1, fingerprint="same") for k in ("a", "b", "c")}
+    results["d"] = Probe(True, 0.1, fingerprint="unique")
+    health = {"a": {"fail": 0, "last_ok": 1}}
+    assert flag_shared_content(chs, results, log=lambda *_: None) == 3
+    select_streams(chs, results, health, {}, now=2)
+    assert chs["a"]["urls"] == []           # 佔位影片不適用「失敗兩次才剔除」
+    assert chs["d"]["urls"] == ["d"]
+
+
+def test_pick_variant_and_placeholder_vod():
+    master = ("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360\nlow.m3u8\n"
+              "#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080,FRAME-RATE=50\nhigh.m3u8\n"
+              "#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720\nmid.m3u8\n")
+    assert pick_variant(master) == ("high.m3u8", 1920, 1080, 50.0)
+    assert is_placeholder_vod("#EXTM3U\n#EXTINF:10,\na.ts\n#EXTINF:10,\nb.ts\n#EXT-X-ENDLIST")
+    assert not is_placeholder_vod("#EXTM3U\n#EXTINF:10,\na.ts\n")
+    assert resolution_tier(1088) == 1080 and resolution_tier(0) == 0 and resolution_tier(544) == 576
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg") or not shutil.which("ffprobe"), reason="no ffmpeg")
+def test_ffprobe_reads_resolution_from_partial_segment():
+    ts = subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=1280x720:rate=25",
+                         "-t", "1", "-c:v", "libx264", "-preset", "ultrafast", "-f", "mpegts", "pipe:1"],
+                        capture_output=True, check=True).stdout
+    assert asyncio.run(ffprobe_bytes(ts[: len(ts) // 2]))[:2] == (1280, 720)
+
+
+def test_alias_table_and_local_variants():
+    r = rules()
+    for a, b in [("CCTV-4K (1080p)", "CCTV4K"), ("CCTV-8K (1080p)", "CCTV8K"), ("凤凰卫视台", "凤凰中文"),
+                 ("Taiwan Plus TV", "TaiwanPlus"), ("TaiwanPlus Ⓨ", "TaiwanPlus"), ("Anhui TV (1080p)", "安徽卫视"),
+                 ("民視無線台", "民视"), ("Celestial Movies (576i)", "天映频道"), ("翡翠台 backup", "翡翠台"),
+                 ("東森財經", "东森财经新闻台")]:
+        assert r.normalize_name(a) == r.normalize_name(b) == r.normalize_name(r.normalize_name(b)), (a, b)
+    assert r.normalize_name("CCTV-4K (1080p)") != "CCTV"
+    for a, b in [("东丰综合", "东丰"), ("孟州电视台", "孟州综合"), ("上海新闻", "上海新闻综合"),
+                 ("涟水电视台综合", "涟水综合")]:
+        assert r.channel_key(a) == r.channel_key(b), (a, b)
+    assert r.channel_key("湖南卫视") != r.channel_key("湖南电视台")

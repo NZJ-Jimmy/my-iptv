@@ -29,7 +29,7 @@ def to_m3u(channels: list[dict], epg: list[str] | None = None, per_channel: int 
         if ch.get("logo"):
             attrs.append(f'tvg-logo="{_attr(ch["logo"])}"')
         attrs.append(f'group-title="{_attr(ch["group"])}"')
-        # 同名多條 = 備用線路；per_channel=1 時只列最快的一條（給會顯示成重複頻道的播放器）
+        # 同名多條 = 備用線路；per_channel=1 時只列第一條，也就是最高清且最快的那條（給會顯示成重複頻道的播放器）
         for url in ch["urls"][:per_channel]:
             lines.append(f'#EXTINF:-1 {" ".join(attrs)},{ch["name"]}')
             lines.append(url)
@@ -98,6 +98,15 @@ def write_report(path: Path, *, generated: str, source_stats: list[dict], channe
     if epg and epg.get("channels"):
         lines.append(f"- 節目單：{epg['matched']}/{epg['channels']} 個頻道有節目資料"
                      f"（`epg.xml.gz`，{epg.get('built', '')} 產生）")
+    tiers: dict[int, int] = {}
+    for c in channels:
+        if c["urls"]:
+            q = c.get("quality", 0)
+            tiers[q] = tiers.get(q, 0) + 1
+    if checking and any(tiers):
+        label = {0: "未知"}
+        parts = [f"{label.get(q, f'{q}p')} {n}" for q, n in sorted(tiers.items(), key=lambda x: -x[0])]
+        lines.append(f"- 最佳線路清晰度：{'、'.join(parts)}")
     lines += ["", "## 輸出檔案", "", "| 檔案 | 頻道數 |", "|---|---|"]
     lines += [f"| `{k}.m3u` / `{k}-single.m3u` / `{k}.txt` | {v} |" for k, v in counts.items()]
     lines += ["", "## 分組", "", "| 分組 | 頻道數 |", "|---|---|"]

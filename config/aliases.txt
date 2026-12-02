@@ -1,0 +1,57 @@
+# 頻道別名表：每行「統一名稱,別名1,別名2,...」
+# - 比對時不分大小寫、忽略空白與 -_·，繁簡視為相同，結尾的「台」可有可無
+# - 比對的是去掉畫質標記（1080p、HD、Ⓖ…）之後的名稱
+# - 需要 regex 的規則（例如 CCTV-1 綜合 → CCTV1）放在 channels.yaml 的 aliases
+# - 統一名稱最好跟節目單（EPG）裡的名稱一致，台標和節目單才對得上
+# 這裡列的是實際在上游清單裡看到、但沒被合併的名稱
+
+# ---- 央视 ----
+CCTV4K,CCTV-4K,CCTV 4K,CCTV4K超高清
+CCTV8K,CCTV-8K,CCTV 8K,CCTV8K超高清
+
+# ---- 卫视（iptv-org 的英文名）----
+东方卫视,上海卫视,Dragon TV,SMG Dragon TV
+安徽卫视,Anhui TV,AHTV
+湖南卫视,Hunan TV,HNTV
+河北卫视,Hebei TV
+青海卫视,Qinghai TV
+康巴卫视,Kangba TV
+安多卫视,Ando TV,Amdo TV
+深圳卫视,Shenzhen Satellite TV,Shenzhen TV
+内蒙古卫视,Nei Monggol TV,Inner Mongolia TV
+新疆卫视,Xinjiang TV 1,XJTV1
+西藏卫视,Xizang TV Chinese,Tibet TV
+浙江卫视,Zhejiang TV
+江苏卫视,Jiangsu TV
+广东卫视,Guangdong TV,GDTV
+北京卫视,Beijing TV,BRTV
+莲花卫视,Lotus TV,Lotus Macau
+凤凰中文,凤凰卫视台,凤凰卫视中文台,Phoenix Chinese
+凤凰资讯,凤凰卫视资讯台,Phoenix InfoNews
+
+# ---- 香港 ----
+翡翠台,TVB Jade,Jade,TVB翡翠台,无线翡翠台
+TVB Plus,TVB+,TVBPlus
+ViuTV,VIUTV1,ViuTV 99
+ViuTV6,Viu6,ViuTV 96
+TVB财经体育资讯台,TVB Finance (Sports & Information Channel),TVB Finance & Information Channel,TVB财经资讯台
+天映频道,Celestial Movies,天映
+美亚电影台,Mei Ah Movie Channel,美亚电影
+now新闻台,NOW NEWS,now新闻,Now News Channel
+
+# ---- 澳门 ----
+澳视葡文,Canal Macau,Canal Macau Ch. 92,TDM Canal Macau
+
+# ---- 台湾 ----
+民视,民视无线台,FTV
+民视新闻台,FTV News,民视新闻
+台视新闻台,TTV News,台视新闻
+三立iNEWS,SET iNews,三立iNews
+华视新闻,华视新闻资讯,华视新闻资讯台,CTS News
+东森财经新闻台,东森财经,EBC Financial News
+东森洋片,EBC Foreign Movie
+TaiwanPlus,Taiwan Plus TV,Taiwan Plus,台湾+
+大爱一台,大爱1,DaAi 1,大爱电视
+大爱二台,大爱2,DaAi 2
+原住民族电视台,Indigenous TV,Taiwan Indigenous TV,原民台,TITV
+公视3台,PTS 3,公视三台

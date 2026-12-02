@@ -18,6 +18,24 @@ CJK_RE = re.compile(r"[一-鿿]")
 # iptv-org 常見的「英文名 (中文名)」寫法 → 取中文名，方便合併與對應節目單
 BILINGUAL_RE = re.compile(r"^[^\u4e00-\u9fff]+?\s*[(（]([^()（）]*[\u4e00-\u9fff][^()（）]*)[)）]\s*$")
 ALLOWED_SCHEMES = {"http", "https"}
+LOCAL_SUFFIX_RE = re.compile(r"(?:电视台|综合频道|综合台|综合)$")
+
+
+def load_alias_table(path) -> dict[str, str]:
+    """讀 aliases.txt：每行「統一名稱,別名1,別名2」→ {別名: 統一名稱}（統一名稱自己也算）。"""
+    table: dict[str, str] = {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return table
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        names = [n.strip() for n in re.split(r"[,，]", line) if n.strip()]
+        for alias in names:
+            table[alias] = names[0]
+    return table
 
 
 def to_simplified(s: str) -> str:
@@ -27,8 +45,12 @@ def to_simplified(s: str) -> str:
 class Rules:
     """把 channels.yaml 編譯成可用的規則物件。"""
 
-    def __init__(self, cfg: dict, blocklist: list[str] | None = None):
+    def __init__(self, cfg: dict, blocklist: list[str] | None = None,
+                 alias_table: dict[str, str] | None = None):
         self.cfg = cfg
+        # 別名表：channel_key(別名) → 統一名稱
+        self.alias_table = {self.channel_key(to_simplified(k)): to_simplified(v)
+                            for k, v in (alias_table or {}).items()}
         self.settings = cfg.get("settings", {})
         cf = cfg.get("chinese_filter", {})
         self.languages = {x.lower() for x in cf.get("languages", [])}
@@ -82,17 +104,29 @@ class Rules:
             s = m.group(1).strip()
             for p in self.strip:
                 s = p.sub("", s).strip()
+        hit = self.alias_table.get(self.channel_key(s))
+        if hit:
+            return hit
         for p, repl in self.aliases:
             if p.search(s):
                 s = p.sub(repl, s)
                 break
         s = re.sub(r"\s+", " ", s).strip()
+        s = self.alias_table.get(self.channel_key(s), s)
         return s or name.strip()
 
     @staticmethod
     def channel_key(name: str) -> str:
-        """合併/比對用的鍵：不分大小寫、忽略空白與結尾的「台」（三立新闻 = 三立新闻台）。"""
+        """合併/比對用的鍵：不分大小寫、忽略空白與結尾的「台」（三立新闻 = 三立新闻台）。
+
+        地方台常見同一頻道有「X」「X综合」「X电视台」「X新闻综合」「X新闻」幾種寫法，
+        結尾的「综合」「电视台」也忽略，讓它們合併成一個頻道。
+        """
         k = re.sub(r"[\s\-_·]", "", name).lower()
+        for _ in range(2):
+            k2 = LOCAL_SUFFIX_RE.sub("", k)
+            if len(k2) >= 2 and CJK_RE.search(k2):
+                k = k2
         if len(k) > 3 and k.endswith("台"):
             k = k[:-1]
         return k
