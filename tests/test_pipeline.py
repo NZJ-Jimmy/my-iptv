@@ -128,6 +128,13 @@ def test_check_all_against_local_server():
         for path, body in routes.items():
             app.router.add_get(path, lambda req, b=body: web.Response(text=b))
         app.router.add_get("/live/seg1.ts", lambda req: web.Response(body=b"\x47" * 188))
+        async def slow(req):
+            resp = web.StreamResponse(headers={"Content-Type": "video/x-flv"})
+            await resp.prepare(req)
+            await resp.write(b"FLV\x01" * 256)
+            await asyncio.sleep(8)          # 慢線路：送一點就卡住 → 拿到多少算多少，仍算可用
+            return resp
+        app.router.add_get("/slow.flv", slow)
         app.router.add_get("/gone.mp4", lambda req: web.Response(body=b"\0" * 64, content_type="video/mp4"))
         app.router.add_get("/stream.flv", lambda req: web.Response(body=b"FLV\x01",
                                                                   content_type="video/x-flv"))
@@ -138,14 +145,14 @@ def test_check_all_against_local_server():
         port = site._server.sockets[0].getsockname()[1]
         base = f"http://127.0.0.1:{port}"
         urls = [f"{base}{p}" for p in ("/master.m3u8", "/nosegs.m3u8", "/fake.m3u8",
-                                       "/stream.flv", "/404.m3u8", "/loop.m3u8", "/gone.mp4")]
+                                       "/stream.flv", "/404.m3u8", "/loop.m3u8", "/gone.mp4", "/slow.flv")]
         res = await check_all(urls, timeout=3, concurrency=4, log=lambda *_: None)
         await runner.cleanup()
         return {u.rsplit("/", 1)[1]: r.ok for u, r in res.items()}
 
     ok = asyncio.run(run())
     assert ok == {"master.m3u8": True, "nosegs.m3u8": False, "fake.m3u8": False,
-                  "stream.flv": True, "404.m3u8": False, "loop.m3u8": False, "gone.mp4": False}
+                  "stream.flv": True, "404.m3u8": False, "loop.m3u8": False, "gone.mp4": False, "slow.flv": True}
 
 
 def test_name_variants_merge():

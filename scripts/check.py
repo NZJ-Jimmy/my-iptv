@@ -27,6 +27,7 @@ HEADERS = {
 }
 PLAYLIST_LIMIT = 256 * 1024
 SAMPLE_BYTES = 384 * 1024          # 分片樣本大小：夠 ffprobe 讀到 SPS 和幾個畫格，各線路下載量一致才好比速度
+SAMPLE_SECONDS = 4.0               # 下載樣本最多花幾秒；慢的線路拿到多少算多少，不會因此判定失效
 PLACEHOLDER_VOD_SECONDS = 600      # 帶 #EXT-X-ENDLIST 且總長低於這個秒數 → 視為佔位影片
 FFPROBE = shutil.which("ffprobe")
 # 這些原因代表「內容本身是假的」，不適用連續失敗才剔除的寬限
@@ -107,10 +108,21 @@ def is_placeholder_vod(text: str) -> bool:
     return total < PLACEHOLDER_VOD_SECONDS
 
 
-async def _read_upto(resp: aiohttp.ClientResponse, limit: int) -> bytes:
+async def _read_upto(resp: aiohttp.ClientResponse, limit: int, budget: float | None = None) -> bytes:
     chunks, size = [], 0
+    deadline = time.monotonic() + budget if budget else None
     while size < limit:
-        chunk = await resp.content.read(min(65536, limit - size))
+        if deadline is None:
+            chunk = await resp.content.read(min(65536, limit - size))
+        else:
+            left = deadline - time.monotonic()
+            if left <= 0 and chunks:
+                break
+            try:
+                chunk = await asyncio.wait_for(resp.content.read(min(65536, limit - size)),
+                                               max(left, 0) if chunks else None)
+            except asyncio.TimeoutError:
+                break
         if not chunk:
             break
         chunks.append(chunk)
@@ -118,11 +130,12 @@ async def _read_upto(resp: aiohttp.ClientResponse, limit: int) -> bytes:
     return b"".join(chunks)
 
 
-async def _get(session: aiohttp.ClientSession, url: str, limit: int = PLAYLIST_LIMIT):
+async def _get(session: aiohttp.ClientSession, url: str, limit: int = PLAYLIST_LIMIT,
+               budget: float | None = None):
     async with session.get(url, headers=HEADERS, allow_redirects=True) as resp:
         if resp.status >= 400:
             return resp.status, "", b"", str(resp.url)
-        body = await _read_upto(resp, limit)
+        body = await _read_upto(resp, limit, budget)
         return resp.status, resp.headers.get("Content-Type", ""), body, str(resp.url)
 
 
@@ -167,7 +180,7 @@ async def ffprobe_bytes(data: bytes, timeout: float = 10) -> tuple[int, int, flo
 async def check_url(session: aiohttp.ClientSession, url: str) -> Probe:
     start = time.monotonic()
     try:
-        status, ctype, body, final = await _get(session, url, SAMPLE_BYTES)
+        status, ctype, body, final = await _get(session, url, SAMPLE_BYTES, SAMPLE_SECONDS)
         if status >= 400:
             return Probe(False, reason=f"HTTP {status}")
         if not body:
@@ -204,7 +217,7 @@ async def check_url(session: aiohttp.ClientSession, url: str) -> Probe:
             if m:  # fMP4：要先有 init 分片 ffprobe 才看得懂
                 _, _, init, _ = await _get(session, urljoin(final, m.group(1)), 64 * 1024)
             seg_start = time.monotonic()
-            status, _, sample, _ = await _get(session, urljoin(final, segs[0]), SAMPLE_BYTES)
+            status, _, sample, _ = await _get(session, urljoin(final, segs[0]), SAMPLE_BYTES, SAMPLE_SECONDS)
             if status >= 400 or not sample:
                 return Probe(False, reason=f"segment HTTP {status}")
             seg_time = time.monotonic() - seg_start
