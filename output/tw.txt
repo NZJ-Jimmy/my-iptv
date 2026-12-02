@@ -1,6 +1,8 @@
 台湾,#genre#
 Beautiful Life TV,https://5ddce30eb4b55.streamlock.net/bltvhd/bltv1/playlist.m3u8
 CGNTV Chinese,https://d3e05csss9c272.cloudfront.net/out/v1/f0bf71c57581470fb9379f603e8f5d83/CGNWebLiveCN.m3u8
+GOOD TV CH1 综合台,https://live.streamingfast.net/osmflivech1.m3u8
+GOOD TV CH2 真理台,https://live.streamingfast.net/osmflivech2.m3u8
 Taiwan Indigenous TV,https://streamipcfapp.akamaized.net/live/_definst_/live_720/key_b1500.m3u8
 Taiwan Plus TV,https://raw.githubusercontent.com/ChiSheng9/iptv/master/TV78.m3u8
 三立戏剧,http://61.221.215.25:8800/hls/41/index.m3u8
