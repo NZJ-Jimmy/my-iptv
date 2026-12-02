@@ -1,5 +1,9 @@
 name: Update IPTV playlists
 
+# 產生的清單不提交到倉庫，而是上傳到固定的 Release（tag: latest）：
+#   https://github.com/<owner>/<repo>/releases/download/latest/all.m3u
+# 測活歷史 (health.json)、節目單狀態 (epg.json) 也存在同一個 Release，下次執行時再下載回來。
+
 on:
   schedule:
     - cron: "17 */6 * * *"      # 每 6 小時（UTC）
@@ -18,13 +22,14 @@ concurrency:
   group: update-playlists
   cancel-in-progress: false
 
+env:
+  RELEASE_TAG: latest
+  GH_TOKEN: ${{ github.token }}
+
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
-      GIST_ID: ${{ vars.GIST_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,31 +44,25 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
+      - name: Restore state from release
+        run: |
+          mkdir -p state output restore
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release download "$RELEASE_TAG" -D restore -p health.json -p epg.json -p epg.xml.gz || true
+            [ -f restore/health.json ] && mv restore/health.json state/
+            [ -f restore/epg.json ] && mv restore/epg.json state/
+            [ -f restore/epg.xml.gz ] && mv restore/epg.xml.gz output/
+          fi
+          ls -la state output
+
       - name: Build playlists (fetch + check)
         run: python scripts/main.py
 
-      - name: Commit changes
+      - name: Publish to release
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add output state
-          if git diff --cached --quiet; then
-            echo "No changes"
-          else
-            git commit -m "chore: update playlists $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
-            git push
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --title "IPTV 清單" --notes "自動產生" --latest
           fi
-
-      # 可選：把輸出同步到 Secret Gist，讓私有倉庫也能給播放器免驗證訂閱
-      # 需要設定：Secrets → GIST_TOKEN（有 gist 權限的 PAT）、Variables → GIST_ID
-      - name: Publish to gist
-        if: ${{ env.GIST_TOKEN != '' && env.GIST_ID != '' }}
-        run: |
-          git clone "https://x-access-token:${GIST_TOKEN}@gist.github.com/${GIST_ID}.git" /tmp/gist
-          cp output/*.m3u output/*.txt output/epg.xml.gz /tmp/gist/
-          cd /tmp/gist
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet || { git commit -m "update $(date -u +'%F %H:%M')"; git push; }
+          gh release upload "$RELEASE_TAG" output/*.m3u output/*.txt output/epg.xml.gz \
+            state/health.json state/epg.json --clobber
+          gh release edit "$RELEASE_TAG" --notes-file output/report.md

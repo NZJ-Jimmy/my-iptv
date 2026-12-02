@@ -1,3 +1,0 @@
-#EXTM3U x-tvg-url="https://raw.githubusercontent.com/mytv-android/myepg/master/output/epg.gz,https://raw.githubusercontent.com/zzq1234567890/epg/main/twepg.xml.gz,https://epg.112114.xyz/pp.xml.gz"
-#EXTINF:-1 tvg-id="ASTRO AOD" tvg-name="ASTRO AOD" tvg-logo="https://gitee.com/suxuang/TVlogo/raw/main/img/ASTROAOD.png" group-title="海外华语",ASTRO AOD
-http://php.jdshipin.com/TVOD/iptv.php?id=aod
