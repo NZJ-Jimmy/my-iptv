@@ -1,28 +1,24 @@
 {
- "built_ts": 1796213282,
- "built": "2026-12-02 20:10 (UTC+8)",
- "matched": 168,
- "channels": 728,
+ "built_ts": 1796215269,
+ "built": "2026-12-02 20:43 (UTC+8)",
+ "config": "fdc80a093d6b",
+ "matched": 194,
+ "channels": 745,
  "sources": [
   {
    "url": "https://raw.githubusercontent.com/mytv-android/myepg/master/output/epg.gz",
    "error": "",
-   "matched": 147
+   "matched": 152
+  },
+  {
+   "url": "https://raw.githubusercontent.com/zzq1234567890/epg/main/twepg.xml.gz",
+   "error": "",
+   "matched": 27
   },
   {
    "url": "https://epg.112114.xyz/pp.xml.gz",
    "error": "",
-   "matched": 21
-  },
-  {
-   "url": "https://e.erw.cc/all.xml.gz",
-   "error": "HTTP Error 567: Unknown Status",
-   "matched": 0
-  },
-  {
-   "url": "https://raw.githubusercontent.com/fanmingming/live/main/e.xml",
-   "error": "",
-   "matched": 0
+   "matched": 15
   }
  ]
 }

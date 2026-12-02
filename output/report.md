@@ -1,32 +1,32 @@
 # 更新報告
 
-- 產生時間：2026-12-02 20:10 (UTC+8)
-- 可用頻道：**728**，線路 1028 條
-- 本次測活：1023/4617 通過（22%）
-- 節目單：168/728 個頻道有節目資料（`epg.xml.gz`，2026-12-02 20:10 (UTC+8) 產生）
+- 產生時間：2026-12-02 20:43 (UTC+8)
+- 可用頻道：**745**，線路 1070 條
+- 本次測活：1111/4617 通過（24%）
+- 節目單：194/745 個頻道有節目資料（`epg.xml.gz`，2026-12-02 20:43 (UTC+8) 產生）
 
 ## 輸出檔案
 
 | 檔案 | 頻道數 |
 |---|---|
-| `all.m3u` / `all-single.m3u` / `all.txt` | 728 |
+| `all.m3u` / `all-single.m3u` / `all.txt` | 745 |
 | `cantonese.m3u` / `cantonese-single.m3u` / `cantonese.txt` | 39 |
-| `mainland.m3u` / `mainland-single.m3u` / `mainland.txt` | 418 |
+| `mainland.m3u` / `mainland-single.m3u` / `mainland.txt` | 431 |
 | `hk-mo.m3u` / `hk-mo-single.m3u` / `hk-mo.txt` | 29 |
-| `tw.m3u` / `tw-single.m3u` / `tw.txt` | 18 |
+| `tw.m3u` / `tw-single.m3u` / `tw.txt` | 19 |
 | `overseas.m3u` / `overseas-single.m3u` / `overseas.txt` | 1 |
 
 ## 分組
 
 | 分組 | 頻道數 |
 |---|---|
-| 地方 | 347 |
-| 其他 | 245 |
+| 地方 | 360 |
+| 其他 | 247 |
 | 卫视 | 41 |
 | 央视 | 30 |
 | 香港 | 27 |
-| 台湾 | 18 |
-| 国际 | 17 |
+| 台湾 | 19 |
+| 国际 | 18 |
 | 澳门 | 2 |
 | 海外华语 | 1 |
 
