@@ -24,13 +24,12 @@ def to_m3u(channels: list[dict], epg: list[str] | None = None, per_channel: int 
         head += f' x-tvg-url="{",".join(epg)}"'
     lines = [head]
     for ch in channels:
-        attrs = [f'tvg-name="{_attr(ch["name"])}"']
-        if ch.get("tvg_id"):
-            attrs.insert(0, f'tvg-id="{_attr(ch["tvg_id"])}"')
+        # tvg-id 用頻道名稱：與 output/epg.xml.gz 的 channel id 一致，也方便播放器用名稱比對公開節目單
+        attrs = [f'tvg-id="{_attr(ch["name"])}"', f'tvg-name="{_attr(ch["name"])}"']
         if ch.get("logo"):
             attrs.append(f'tvg-logo="{_attr(ch["logo"])}"')
         attrs.append(f'group-title="{_attr(ch["group"])}"')
-        # 同名多源：多數 m3u 播放器會顯示成重複頻道，所以預設只列最快的一條（m3u_sources_per_channel）
+        # 同名多條 = 備用線路；per_channel=1 時只列最快的一條（給會顯示成重複頻道的播放器）
         for url in ch["urls"][:per_channel]:
             lines.append(f'#EXTINF:-1 {" ".join(attrs)},{ch["name"]}')
             lines.append(url)
@@ -64,20 +63,21 @@ def write_outputs(out_dir: Path, channels: list[dict], rules, cfg: dict) -> dict
     out_dir.mkdir(parents=True, exist_ok=True)
     settings = cfg.get("settings", {})
     epg = settings.get("epg", [])
-    m3u_n = settings.get("m3u_sources_per_channel") or None
     ordered = sort_channels([c for c in channels if c["urls"]], cfg.get("group_order", []))
     counts = {}
     for fname, spec in cfg.get("outputs", {"all.m3u": "all"}).items():
         subset = select_for_output(ordered, spec, rules)
         stem = Path(fname).stem
-        (out_dir / f"{stem}.m3u").write_text(to_m3u(subset, epg, m3u_n), encoding="utf-8")
+        (out_dir / f"{stem}.m3u").write_text(to_m3u(subset, epg), encoding="utf-8")
+        (out_dir / f"{stem}-single.m3u").write_text(to_m3u(subset, epg, 1), encoding="utf-8")
         (out_dir / f"{stem}.txt").write_text(to_txt(subset), encoding="utf-8")
         counts[stem] = len(subset)
     return counts
 
 
 def write_report(path: Path, *, generated: str, source_stats: list[dict], channels: list[dict],
-                 counts: dict[str, int], checked: int, alive: int, checking: bool) -> None:
+                 counts: dict[str, int], checked: int, alive: int, checking: bool,
+                 epg: dict | None = None) -> None:
     by_group: dict[str, int] = {}
     streams = 0
     for c in channels:
@@ -95,8 +95,11 @@ def write_report(path: Path, *, generated: str, source_stats: list[dict], channe
         lines.append(f"- 本次測活：{alive}/{checked} 通過（{rate}）")
     else:
         lines.append("- 本次未測活（--no-check）")
+    if epg and epg.get("channels"):
+        lines.append(f"- 節目單：{epg['matched']}/{epg['channels']} 個頻道有節目資料"
+                     f"（`epg.xml.gz`，{epg.get('built', '')} 產生）")
     lines += ["", "## 輸出檔案", "", "| 檔案 | 頻道數 |", "|---|---|"]
-    lines += [f"| `{k}.m3u` / `{k}.txt` | {v} |" for k, v in counts.items()]
+    lines += [f"| `{k}.m3u` / `{k}-single.m3u` / `{k}.txt` | {v} |" for k, v in counts.items()]
     lines += ["", "## 分組", "", "| 分組 | 頻道數 |", "|---|---|"]
     lines += [f"| {k} | {v} |" for k, v in sorted(by_group.items(), key=lambda x: -x[1])]
     lines += ["", "## 來源", "", "| 來源 | 條目 | 狀態 |", "|---|---|---|"]

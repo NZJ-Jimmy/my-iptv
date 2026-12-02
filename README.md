@@ -8,18 +8,27 @@
 
 | 檔案 | 內容 |
 |---|---|
-| `output/all.m3u` / `all.txt` | 全部頻道 |
+| `output/all.m3u` / `all-single.m3u` / `all.txt` | 全部頻道 |
 | `output/cantonese.m3u` / `.txt` | 粵語：香港、澳門、廣東、TVB、RTHK 等 |
 | `output/mainland.m3u` / `.txt` | 大陸：央視、衛視、地方台 |
 | `output/hk-mo.m3u` / `.txt` | 香港 + 澳門 |
 | `output/tw.m3u` / `.txt` | 台灣 |
 | `output/overseas.m3u` / `.txt` | 海外華語（新加坡、馬來西亞等） |
 
-- `.m3u` 每個頻道只列 1 條線路（目前最快的那條），避免 TiviMate、iPlayTV 等播放器把同一頻道顯示成好幾個。
-- `.txt` 每個頻道最多列 3 條線路，DIYP、OK影視會自動把同名線路合併成備用源（遙控器左右鍵切換）。
-- 想讓 m3u 也帶備用線路，把 `config/channels.yaml` 的 `m3u_sources_per_channel` 改成 3。
-- m3u 已帶 EPG 節目表網址（`x-tvg-url`）和台標。
-- `.txt` 是 DIYP 格式（`分組,#genre#`），給 DIYP、OK影視、TVBox 類播放器用。
+- `xxx.m3u`：每個頻道最多 3 條線路（依速度排序），同名的多條線路在 APTV 等播放器裡會合併成備用源。
+- `xxx-single.m3u`：**去重版**，每個頻道只列最快的一條。給會把同名線路顯示成重複頻道的播放器（例如 TiviMate、iPlayTV）。
+- `xxx.txt`：DIYP 格式（`分組,#genre#`），每個頻道最多 3 條，DIYP、OK影視、TVBox 會自動當備用線路。
+- 所有 m3u 都帶台標和節目單（見下方「節目單」）。
+
+## 節目單 (EPG)
+
+- `output/epg.xml.gz`：Actions 每天自己產生的節目單，頻道 ID 與清單裡的頻道名稱完全一致，可以對到最多頻道。內容是過去 1 天到未來 3 天的節目，資料來自 [mytv-android/myepg](https://github.com/mytv-android/myepg) 等公開節目單。目前央視、衛視、TVB、RTHK、鳳凰等主要頻道都有，部分小台沒有。覆蓋率見 `report.md`。
+- m3u 檔頭也寫了公開節目單網址（`x-tvg-url`），支援的播放器會自動載入，不用另外設定。
+- 想用對應最完整的 `epg.xml.gz`，在播放器的節目單（EPG）設定裡加這個網址（token 同訂閱網址）：
+
+  ```
+  https://<TOKEN>@raw.githubusercontent.com/NZJ-Jimmy/my-iptv/main/output/epg.xml.gz
+  ```
 
 ## 在手機上訂閱
 

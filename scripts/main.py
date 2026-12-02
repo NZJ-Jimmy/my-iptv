@@ -19,6 +19,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check import check_all  # noqa: E402
+from epg import build_epg  # noqa: E402
 from export import write_outputs, write_report  # noqa: E402
 from fetch import fetch_sources  # noqa: E402
 from normalize import Rules, build_channels  # noqa: E402
@@ -70,9 +71,34 @@ def prune_health(health: dict, keep_urls: set[str], now: int, days: int = 14) ->
     return {u: h for u, h in health.items() if u in keep_urls or h.get("last_ok", 0) > cutoff}
 
 
+def update_epg(channels: list[dict], rules, settings: dict, out_dir: Path, meta_path: Path,
+               now: int, generated: str, force: bool) -> dict | None:
+    """每 epg_refresh_hours 重建一次 output/epg.xml.gz；其餘時候沿用上次的統計。"""
+    meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    hours = settings.get("epg_refresh_hours", 20)
+    epg_file = out_dir / "epg.xml.gz"
+    if not force and epg_file.exists() and now - meta.get("built_ts", 0) < hours * 3600:
+        print("[epg] still fresh, skip")
+        return meta
+    names = [c["name"] for c in channels if c["urls"]]
+    data, stats = build_epg(names, settings.get("epg_sources", []), rules,
+                            days_after=settings.get("epg_days_after", 3))
+    if data is None:
+        print("[epg] no data, keep previous file")
+        return meta
+    epg_file.write_bytes(data)
+    meta = {"built_ts": now, "built": generated, "matched": stats["matched"],
+            "channels": stats["channels"], "sources": stats["sources"]}
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+    return meta
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-check", action="store_true", help="不測活")
+    ap.add_argument("--no-epg", action="store_true", help="不產生節目單")
+    ap.add_argument("--force-epg", action="store_true", help="無視更新間隔，強制重建節目單")
     ap.add_argument("--config", default=str(ROOT / "config"))
     ap.add_argument("--out", default=str(ROOT / "output"))
     ap.add_argument("--state", default=str(ROOT / "state" / "health.json"))
@@ -119,9 +145,11 @@ def main(argv=None) -> int:
     out_dir = Path(args.out)
     counts = write_outputs(out_dir, final, rules, cfg)
     generated = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M (UTC+8)")
+    epg_stats = None if args.no_epg else update_epg(
+        final, rules, settings, out_dir, state_path.parent / "epg.json", now, generated, args.force_epg)
     write_report(out_dir / "report.md", generated=generated, source_stats=source_stats,
                  channels=final, counts=counts, checked=checked, alive=alive,
-                 checking=not args.no_check)
+                 checking=not args.no_check, epg=epg_stats)
     print(f"[export] {counts}")
     return 0
 

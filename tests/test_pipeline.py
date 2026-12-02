@@ -61,6 +61,8 @@ def test_normalize_names():
     assert r.normalize_name("TVB翡翠台 1080P") == "翡翠台"
     assert r.normalize_name("湖南衛視[高清]") == "湖南卫视"
     assert r.normalize_name("RTHK TV 31 (港台电视31)") == "RTHK31"
+    assert r.normalize_name("FTV News (民視新聞台)") == "民视新闻台"
+    assert r.normalize_name("CCTV-1 (1080p)") == "CCTV1"
 
 
 def test_build_channels_filters_and_groups():
@@ -144,4 +146,28 @@ def test_name_variants_merge():
 def test_m3u_single_source_per_channel():
     chs = [{"name": "CCTV1", "group": "央视", "logo": "", "tvg_id": "", "urls": ["http://a", "http://b"]}]
     m3u = to_m3u(chs, None, 1)
-    assert m3u.count("CCTV1") == 2 and "http://b" not in m3u   # tvg-name + 顯示名稱，只有一條線路
+    assert m3u.count("#EXTINF") == 1 and "http://b" not in m3u
+    assert 'tvg-id="CCTV1"' in m3u
+
+
+def test_build_epg_matches_by_normalized_name(tmp_path):
+    import gzip
+    from datetime import datetime, timezone
+    from epg import build_epg
+    xml = """<?xml version="1.0" encoding="UTF-8"?><tv>
+<channel id="477"><display-name>鳳凰衛視中文台</display-name></channel>
+<channel id="1"><display-name>CCTV-1 综合</display-name></channel>
+<channel id="9"><display-name>不在清单</display-name></channel>
+<programme channel="477" start="20261203080000 +0800" stop="20261203090000 +0800"><title>新闻</title></programme>
+<programme channel="477" start="20261120080000 +0800" stop="20261120090000 +0800"><title>太旧</title></programme>
+<programme channel="1" start="20261203080000 +0800" stop="20261203090000 +0800"><title>朝闻天下</title></programme>
+<programme channel="9" start="20261203080000 +0800" stop="20261203090000 +0800"><title>x</title></programme>
+</tv>"""
+    src = tmp_path / "e.xml"
+    src.write_text(xml, encoding="utf-8")
+    data, stats = build_epg(["凤凰中文", "CCTV1", "湖南卫视"], [src.as_uri()], rules(),
+                            log=lambda *_: None, now=datetime(2026, 12, 3, tzinfo=timezone.utc))
+    out = gzip.decompress(data).decode()
+    assert stats["matched"] == 2
+    assert '<channel id="凤凰中文">' in out and 'channel="CCTV1"' in out
+    assert "新闻" in out and "太旧" not in out and "不在清单" not in out

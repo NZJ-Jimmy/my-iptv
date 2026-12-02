@@ -15,6 +15,8 @@ except Exception:  # noqa: BLE001  opencc 不存在時仍可運作，只是繁�
         return s
 
 CJK_RE = re.compile(r"[一-鿿]")
+# iptv-org 常見的「英文名 (中文名)」寫法 → 取中文名，方便合併與對應節目單
+BILINGUAL_RE = re.compile(r"^[^\u4e00-\u9fff]+?\s*[(（]([^()（）]*[\u4e00-\u9fff][^()（）]*)[)）]\s*$")
 ALLOWED_SCHEMES = {"http", "https"}
 
 
@@ -73,6 +75,9 @@ class Rules:
     def normalize_name(self, name: str) -> str:
         s = to_simplified(name).strip()
         s = s.replace("＋", "+").replace("　", " ")
+        m = BILINGUAL_RE.match(s)
+        if m:
+            s = m.group(1).strip()
         for p in self.strip:
             s = p.sub("", s).strip()
         for p, repl in self.aliases:

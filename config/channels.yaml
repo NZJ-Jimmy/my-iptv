@@ -2,15 +2,25 @@
 # 所有正規表示式都套用在「簡體化 + 去掉畫質標記」後的頻道名稱上（不分大小寫）。
 
 settings:
-  max_sources_per_channel: 3     # 每個頻道最多保留幾個可用源（txt 全部列出，DIYP/OK影視會當備用線路）
-  m3u_sources_per_channel: 1     # m3u 每個頻道列幾條（TiviMate/iPlayTV 會把同名多條顯示成重複頻道）
+  max_sources_per_channel: 3     # 每個頻道最多保留幾個可用源（同名多條 = 播放器內的備用線路）
+                                 # 另會輸出 *-single.m3u：每頻道只列最快的一條，給不會合併同名頻道的播放器
   max_candidates_per_channel: 20 # 每個頻道最多測幾個候選源（控制 Actions 執行時間）
   fail_threshold: 2              # 連續失敗幾次才剔除（之前可用過的源）
   timeout: 8                     # 單條測活逾時（秒）
   concurrency: 128               # 測活並發數
+  # m3u 檔頭 x-tvg-url：播放器自動載入的公開節目單（依頻道名稱比對）
   epg:
+    - https://raw.githubusercontent.com/mytv-android/myepg/master/output/epg.gz
     - https://epg.112114.xyz/pp.xml.gz
     - https://e.erw.cc/all.xml.gz
+  # 用來產生 output/epg.xml.gz 的上游節目單（先列的優先）
+  epg_sources:
+    - https://raw.githubusercontent.com/mytv-android/myepg/master/output/epg.gz
+    - https://epg.112114.xyz/pp.xml.gz
+    - https://e.erw.cc/all.xml.gz
+    - https://raw.githubusercontent.com/fanmingming/live/main/e.xml
+  epg_refresh_hours: 20          # 節目單每天重建一次即可（避免倉庫變太大）
+  epg_days_after: 3              # 保留未來幾天的節目
 
 # 判定為「中文/粵語頻道」的條件（chinese: false 的來源才用到）
 chinese_filter:

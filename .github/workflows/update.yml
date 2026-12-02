@@ -61,7 +61,7 @@ jobs:
         if: ${{ env.GIST_TOKEN != '' && env.GIST_ID != '' }}
         run: |
           git clone "https://x-access-token:${GIST_TOKEN}@gist.github.com/${GIST_ID}.git" /tmp/gist
-          cp output/*.m3u output/*.txt /tmp/gist/
+          cp output/*.m3u output/*.txt output/epg.xml.gz /tmp/gist/
           cd /tmp/gist
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
