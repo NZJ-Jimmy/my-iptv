@@ -39,10 +39,24 @@ jobs:
           cache: pip
 
       - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # ffprobe 用來量測每條線路的實際解析度與幀率。裝不起來也不影響產生清單（改看 m3u8 標示的解析度）。
+      # 只更新 Ubuntu 官方套件來源：完整的 apt-get update 曾因第三方來源卡住 13 分鐘
+      - name: Install ffprobe
+        timeout-minutes: 6
+        continue-on-error: true
         run: |
-          pip install -r requirements.txt
-          # ffprobe 用來量測每條線路的實際解析度與幀率
-          command -v ffprobe || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }
+          command -v ffprobe && exit 0
+          APT="sudo apt-get -y -qq --no-install-recommends -o Acquire::http::Timeout=20 -o Acquire::Retries=2"
+          timeout 150 $APT install ffmpeg || {
+            mkdir -p /tmp/apt-src
+            cp /etc/apt/sources.list.d/ubuntu.sources /tmp/apt-src/ 2>/dev/null || true
+            list=/etc/apt/sources.list; [ -f /tmp/apt-src/ubuntu.sources ] && list=/dev/null
+            timeout 120 sudo apt-get update -qq -o Acquire::http::Timeout=20 \
+              -o Dir::Etc::sourcelist="$list" -o Dir::Etc::sourceparts=/tmp/apt-src -o APT::Get::List-Cleanup=0
+            timeout 150 $APT install ffmpeg
+          }
           ffprobe -version | head -1
 
       - name: Run tests

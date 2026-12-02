@@ -274,4 +274,10 @@ async def check_all(urls: list[str], timeout: float = 8, concurrency: int = 128,
     ok = [r for r in results.values() if r.ok]
     known = sum(1 for r in ok if r.height)
     log(f"[check] done: {len(ok)}/{len(urls)} alive, resolution known for {known}")
+    reasons: dict[str, int] = {}
+    for r in results.values():
+        if not r.ok:
+            key = r.reason.split(" ")[0] if r.reason.startswith("HTTP") else r.reason
+            reasons[key] = reasons.get(key, 0) + 1
+    log("[check] failures: " + ", ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda x: -x[1])[:10]))
     return results
