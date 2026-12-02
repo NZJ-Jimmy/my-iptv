@@ -75,17 +75,27 @@ class Rules:
     def normalize_name(self, name: str) -> str:
         s = to_simplified(name).strip()
         s = s.replace("＋", "+").replace("　", " ")
-        m = BILINGUAL_RE.match(s)
-        if m:
-            s = m.group(1).strip()
         for p in self.strip:
             s = p.sub("", s).strip()
+        m = BILINGUAL_RE.match(s)   # 先去掉 (1080p) 等標記，才看得出「英文名 (中文名)」
+        if m:
+            s = m.group(1).strip()
+            for p in self.strip:
+                s = p.sub("", s).strip()
         for p, repl in self.aliases:
             if p.search(s):
                 s = p.sub(repl, s)
                 break
         s = re.sub(r"\s+", " ", s).strip()
         return s or name.strip()
+
+    @staticmethod
+    def channel_key(name: str) -> str:
+        """合併/比對用的鍵：不分大小寫、忽略空白與結尾的「台」（三立新闻 = 三立新闻台）。"""
+        k = re.sub(r"[\s\-_·]", "", name).lower()
+        if len(k) > 3 and k.endswith("台"):
+            k = k[:-1]
+        return k
 
     # ---------- 分組 ----------
     def classify(self, name: str, e: Entry) -> str:
@@ -141,7 +151,7 @@ def build_channels(entries: list[Entry], rules: Rules, log=print) -> dict[str, d
             dropped["bad_url"] += 1
             continue
         name = rules.normalize_name(e.name)
-        key = name.lower()
+        key = rules.channel_key(name)
         ch = channels.get(key)
         if ch is None:
             ch = channels[key] = {

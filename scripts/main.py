@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import sys
 import time
@@ -77,7 +78,12 @@ def update_epg(channels: list[dict], rules, settings: dict, out_dir: Path, meta_
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
     hours = settings.get("epg_refresh_hours", 20)
     epg_file = out_dir / "epg.xml.gz"
-    if not force and epg_file.exists() and now - meta.get("built_ts", 0) < hours * 3600:
+    # 節目單來源或名稱規則改了就立即重建，否則每 epg_refresh_hours 重建一次
+    cfg_hash = hashlib.sha1(json.dumps([settings.get("epg_sources", []), rules.cfg.get("aliases", []),
+                                        rules.cfg.get("strip_patterns", [])],
+                                       ensure_ascii=False).encode()).hexdigest()[:12]
+    if (not force and epg_file.exists() and meta.get("config") == cfg_hash
+            and now - meta.get("built_ts", 0) < hours * 3600):
         print("[epg] still fresh, skip")
         return meta
     names = [c["name"] for c in channels if c["urls"]]
@@ -87,7 +93,7 @@ def update_epg(channels: list[dict], rules, settings: dict, out_dir: Path, meta_
         print("[epg] no data, keep previous file")
         return meta
     epg_file.write_bytes(data)
-    meta = {"built_ts": now, "built": generated, "matched": stats["matched"],
+    meta = {"built_ts": now, "built": generated, "config": cfg_hash, "matched": stats["matched"],
             "channels": stats["channels"], "sources": stats["sources"]}
     meta_path.parent.mkdir(parents=True, exist_ok=True)
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1))

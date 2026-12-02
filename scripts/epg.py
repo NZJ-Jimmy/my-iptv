@@ -52,7 +52,7 @@ def build_epg(channel_names: list[str], sources: list[str], rules, *, days_befor
               days_after: int = 3, log=print, now: datetime | None = None
               ) -> tuple[bytes | None, dict]:
     """回傳 (gzip 後的 XMLTV, 統計)。channel_names 是清單中的頻道名稱。"""
-    wanted = {n.lower(): n for n in channel_names}
+    wanted = {rules.channel_key(n): n for n in channel_names}
     matched: dict[str, list[ET.Element]] = {}     # 我方頻道名 → programmes
     now = now or datetime.now(timezone.utc)
     lo, hi = now - timedelta(days=days_before), now + timedelta(days=days_after)
@@ -70,7 +70,7 @@ def build_epg(channel_names: list[str], sources: list[str], rules, *, days_befor
             if not progs.get(epg_id):
                 continue
             for raw in names + [epg_id]:
-                key = rules.normalize_name(raw).lower()
+                key = rules.channel_key(rules.normalize_name(raw))
                 ours = wanted.get(key)
                 if ours and ours not in matched:   # 先列的來源優先
                     keep = []

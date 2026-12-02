@@ -22,7 +22,7 @@
 
 ## 節目單 (EPG)
 
-- `output/epg.xml.gz`：Actions 每天自己產生的節目單，頻道 ID 與清單裡的頻道名稱完全一致，可以對到最多頻道。內容是過去 1 天到未來 3 天的節目，資料來自 [mytv-android/myepg](https://github.com/mytv-android/myepg) 等公開節目單。目前央視、衛視、TVB、RTHK、鳳凰等主要頻道都有，部分小台沒有。覆蓋率見 `report.md`。
+- `output/epg.xml.gz`：Actions 每天自己產生的節目單，頻道 ID 與清單裡的頻道名稱完全一致，可以對到最多頻道。內容是過去 1 天到未來 3 天的節目，資料來自 [mytv-android/myepg](https://github.com/mytv-android/myepg)（大陸頻道）、[zzq1234567890/epg](https://github.com/zzq1234567890/epg)（港澳台：TVB、ViuTV、HOY、TVBS、中天、公視、澳門）和 epg.112114.xyz。部分小台沒有節目單。覆蓋率見 `report.md`。
 - m3u 檔頭也寫了公開節目單網址（`x-tvg-url`），支援的播放器會自動載入，不用另外設定。
 - 想用對應最完整的 `epg.xml.gz`，在播放器的節目單（EPG）設定裡加這個網址（token 同訂閱網址）：
 

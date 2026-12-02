@@ -11,14 +11,13 @@ settings:
   # m3u 檔頭 x-tvg-url：播放器自動載入的公開節目單（依頻道名稱比對）
   epg:
     - https://raw.githubusercontent.com/mytv-android/myepg/master/output/epg.gz
+    - https://raw.githubusercontent.com/zzq1234567890/epg/main/twepg.xml.gz
     - https://epg.112114.xyz/pp.xml.gz
-    - https://e.erw.cc/all.xml.gz
   # 用來產生 output/epg.xml.gz 的上游節目單（先列的優先）
   epg_sources:
     - https://raw.githubusercontent.com/mytv-android/myepg/master/output/epg.gz
+    - https://raw.githubusercontent.com/zzq1234567890/epg/main/twepg.xml.gz   # 港澳台最完整：TVB、ViuTV、HOY、TVBS、中天、公視、澳門
     - https://epg.112114.xyz/pp.xml.gz
-    - https://e.erw.cc/all.xml.gz
-    - https://raw.githubusercontent.com/fanmingming/live/main/e.xml
   epg_refresh_hours: 20          # 節目單每天重建一次即可（避免倉庫變太大）
   epg_days_after: 3              # 保留未來幾天的節目
 
@@ -36,6 +35,7 @@ strip_patterns:
   - '\s+\d{3,4}[pPiI]$'                        # 結尾的 1080P
   - '\s*\[(?:Geo-blocked|Not 24/7)\]'
   - '[\[(（【「]?(?:超清|高清|标清|超高清|蓝光|4K|8K|HDR|HEVC|H265|H\.265|FHD|UHD|HD|SD|IPV4|IPV6|备用\d*|测试|频道)[\]）)】」]?'
+  - '\s*[(（](?:免费|免費|Free)[)）]'     # zzq 節目單的 (免費)
   - '[-_\s]+$'
 
 # 名稱別名：左邊為 regex，右邊為統一後名稱（\1 為群組）
@@ -67,6 +67,20 @@ aliases:
   - ['^(?:陕西)?农林卫视$', '农林卫视']
   - ['^(?:黑龙|黑龙江)卫视$', '黑龙江卫视']
   - ['^(?:BRTV|BTV)?\s*北京卫视$', '北京卫视']
+  - ['^凤凰卫视$', '凤凰中文']
+  - ['^(?:澳视卫星|澳门-?Macau\s*96台?|.*Macau Satellite.*)$', '澳视卫星']
+  - ['^(?:澳视澳门|TDM\s*Ou\s*Mun).*$', '澳视澳门']
+  - ['^(?:澳门资讯|TDM\s*Info).*$', '澳门资讯']
+  - ['^(?:澳门体育|TDM\s*Sports?).*$', '澳门体育']
+  - ['^(?:澳门综艺|TDM\s*Entertainment).*$', '澳门综艺']
+  - ['^HOY\s*(?:TV|77)$', 'HOY TV']
+  - ['^HOY\s*(?:78|资讯台?|Infotainment)$', 'HOY资讯台']
+  - ['^HOY\s*(?:76|国际财经台?|International Business Channel)$', 'HOY国际财经台']
+  - ['^ViuTV\s*(?:99)?$', 'ViuTV']
+  - ['^CTi\s*News$', '中天新闻台']
+  - ['^公视(?:主频|主频道)?$|^PTS$', '公视']
+  - ['^TVBS\s*(?:55\s*)?新闻台?$', 'TVBS新闻台']
+  - ['^TVBS\s*(?:42\s*)?欢乐台?$', 'TVBS欢乐台']
   - ['^(.{2,4}?)卫视(?:台)?$', '\1卫视']
 
 # 分組：由上而下第一個符合的規則生效

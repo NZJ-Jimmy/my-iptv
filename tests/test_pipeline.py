@@ -63,6 +63,10 @@ def test_normalize_names():
     assert r.normalize_name("RTHK TV 31 (港台电视31)") == "RTHK31"
     assert r.normalize_name("FTV News (民視新聞台)") == "民视新闻台"
     assert r.normalize_name("CCTV-1 (1080p)") == "CCTV1"
+    assert r.normalize_name("CTi Variety (中天綜合台) (1080p)") == "中天综合台"
+    assert r.normalize_name("HOY 77") == r.normalize_name("HOY TV")
+    assert r.normalize_name("翡翠台 (免費)") == "翡翠台"
+    assert r.channel_key("三立新闻") == r.channel_key("三立新闻台")
 
 
 def test_build_channels_filters_and_groups():
