@@ -2,7 +2,8 @@
 # 所有正規表示式都套用在「簡體化 + 去掉畫質標記」後的頻道名稱上（不分大小寫）。
 
 settings:
-  max_sources_per_channel: 3     # 每個頻道最多保留幾個可用源（播放器內可切換備用源）
+  max_sources_per_channel: 3     # 每個頻道最多保留幾個可用源（txt 全部列出，DIYP/OK影視會當備用線路）
+  m3u_sources_per_channel: 1     # m3u 每個頻道列幾條（TiviMate/iPlayTV 會把同名多條顯示成重複頻道）
   max_candidates_per_channel: 20 # 每個頻道最多測幾個候選源（控制 Actions 執行時間）
   fail_threshold: 2              # 連續失敗幾次才剔除（之前可用過的源）
   timeout: 8                     # 單條測活逾時（秒）
@@ -42,6 +43,20 @@ aliases:
   - ['^(?:Phoenix\s*)?凤凰(?:卫视)?中文(?:台)?$|^Phoenix Chinese Channel$', '凤凰中文']
   - ['^(?:Phoenix\s*)?凤凰(?:卫视)?资讯(?:台)?$|^Phoenix InfoNews.*$', '凤凰资讯']
   - ['^(?:Phoenix\s*)?凤凰(?:卫视)?香港(?:台)?$|^Phoenix Hong Kong.*$', '凤凰香港']
+  - ['^CGTN[-\s]*(?:纪录|记录|Documentary).*$', 'CGTN纪录']
+  - ['^CGTN[-\s]*(?:西语|西班牙语|Spanish|Español)$', 'CGTN西语']
+  - ['^CGTN[-\s]*(?:法语|French|Français)$', 'CGTN法语']
+  - ['^CGTN[-\s]*(?:阿语|阿拉伯语|Arabic|العربية)$', 'CGTN阿语']
+  - ['^CGTN[-\s]*(?:俄语|Russian|.усский)$', 'CGTN俄语']
+  - ['^TVBS[-\s]*(?:Asia|亚洲)$', 'TVBS亚洲']
+  - ['^TVBS[-\s]*(?:News|新闻台?)(?:\s*\(TVBS新闻台\))?$', 'TVBS新闻台']
+  - ['^(?:TVB\s*)?无线新闻台?$|^TVB\s*News(?:\s*Channel)?$', '无线新闻台']
+  - ['^(?:TVB\s*)?(?:无线)?娱乐新闻台?$', 'TVB娱乐新闻台']
+  - ['^(?:TVB\s*)?(?:无线)?星河台?$', 'TVB星河']
+  - ['^(?:福建)?海峡卫视$', '海峡卫视']
+  - ['^(?:陕西)?农林卫视$', '农林卫视']
+  - ['^(?:黑龙|黑龙江)卫视$', '黑龙江卫视']
+  - ['^(?:BRTV|BTV)?\s*北京卫视$', '北京卫视']
   - ['^(.{2,4}?)卫视(?:台)?$', '\1卫视']
 
 # 分組：由上而下第一個符合的規則生效

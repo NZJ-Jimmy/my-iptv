@@ -132,3 +132,16 @@ def test_check_all_against_local_server():
     ok = asyncio.run(run())
     assert ok == {"master.m3u8": True, "nosegs.m3u8": False, "fake.m3u8": False,
                   "stream.flv": True, "404.m3u8": False}
+
+
+def test_name_variants_merge():
+    r = rules()
+    for a, b in [("TVBS Asia", "TVBS-Asia"), ("TVBS-Asia", "TVBS亚洲"), ("无线新闻", "TVB News"),
+                 ("CGTN Documentary", "CGTN记录"), ("福建海峡卫视", "海峡卫视"), ("BRTV 北京卫视", "北京卫视")]:
+        assert r.normalize_name(a) == r.normalize_name(b), (a, b)
+
+
+def test_m3u_single_source_per_channel():
+    chs = [{"name": "CCTV1", "group": "央视", "logo": "", "tvg_id": "", "urls": ["http://a", "http://b"]}]
+    m3u = to_m3u(chs, None, 1)
+    assert m3u.count("CCTV1") == 2 and "http://b" not in m3u   # tvg-name + 顯示名稱，只有一條線路

@@ -15,7 +15,9 @@
 | `output/tw.m3u` / `.txt` | 台灣 |
 | `output/overseas.m3u` / `.txt` | 海外華語（新加坡、馬來西亞等） |
 
-- 每個頻道最多保留 3 條可用線路（依速度排序），同名的多條線路在播放器裡可以切換備用源。
+- `.m3u` 每個頻道只列 1 條線路（目前最快的那條），避免 TiviMate、iPlayTV 等播放器把同一頻道顯示成好幾個。
+- `.txt` 每個頻道最多列 3 條線路，DIYP、OK影視會自動把同名線路合併成備用源（遙控器左右鍵切換）。
+- 想讓 m3u 也帶備用線路，把 `config/channels.yaml` 的 `m3u_sources_per_channel` 改成 3。
 - m3u 已帶 EPG 節目表網址（`x-tvg-url`）和台標。
 - `.txt` 是 DIYP 格式（`分組,#genre#`），給 DIYP、OK影視、TVBox 類播放器用。
 

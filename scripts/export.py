@@ -18,7 +18,7 @@ def _attr(v: str) -> str:
     return v.replace('"', "'")
 
 
-def to_m3u(channels: list[dict], epg: list[str] | None = None) -> str:
+def to_m3u(channels: list[dict], epg: list[str] | None = None, per_channel: int | None = None) -> str:
     head = "#EXTM3U"
     if epg:
         head += f' x-tvg-url="{",".join(epg)}"'
@@ -30,8 +30,8 @@ def to_m3u(channels: list[dict], epg: list[str] | None = None) -> str:
         if ch.get("logo"):
             attrs.append(f'tvg-logo="{_attr(ch["logo"])}"')
         attrs.append(f'group-title="{_attr(ch["group"])}"')
-        # 同名多源：播放器（APTV / TiviMate / iPlayTV）會當作同一頻道的備用線路
-        for url in ch["urls"]:
+        # 同名多源：多數 m3u 播放器會顯示成重複頻道，所以預設只列最快的一條（m3u_sources_per_channel）
+        for url in ch["urls"][:per_channel]:
             lines.append(f'#EXTINF:-1 {" ".join(attrs)},{ch["name"]}')
             lines.append(url)
     return "\n".join(lines) + "\n"
@@ -62,13 +62,15 @@ def select_for_output(channels: list[dict], spec, rules) -> list[dict]:
 
 def write_outputs(out_dir: Path, channels: list[dict], rules, cfg: dict) -> dict[str, int]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    epg = cfg.get("settings", {}).get("epg", [])
+    settings = cfg.get("settings", {})
+    epg = settings.get("epg", [])
+    m3u_n = settings.get("m3u_sources_per_channel") or None
     ordered = sort_channels([c for c in channels if c["urls"]], cfg.get("group_order", []))
     counts = {}
     for fname, spec in cfg.get("outputs", {"all.m3u": "all"}).items():
         subset = select_for_output(ordered, spec, rules)
         stem = Path(fname).stem
-        (out_dir / f"{stem}.m3u").write_text(to_m3u(subset, epg), encoding="utf-8")
+        (out_dir / f"{stem}.m3u").write_text(to_m3u(subset, epg, m3u_n), encoding="utf-8")
         (out_dir / f"{stem}.txt").write_text(to_txt(subset), encoding="utf-8")
         counts[stem] = len(subset)
     return counts
